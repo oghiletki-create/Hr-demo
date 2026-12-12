@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Demo HR Automat</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1a2233">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HR Automat">
 <style>
 :root{
   --bg:#f3f5f9; --card:#ffffff; --border:#e2e6ee; --text:#1a2233; --muted:#64748b;
@@ -499,6 +506,12 @@ function finalizeazaPlecare(){
 }
 
 initSelects();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 
 </body>
