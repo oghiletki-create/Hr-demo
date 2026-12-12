@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo HR Automat</title>
+<style>
+:root{
+  --bg:#f3f5f9; --card:#ffffff; --border:#e2e6ee; --text:#1a2233; --muted:#64748b;
+  --blue:#2563eb; --blue-dark:#1d4ed8; --green:#16a34a; --green-bg:#ecfdf3;
+  --slate:#64748b; --slate-bg:#f1f5f9; --red:#dc2626;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(135deg,#1a2233,#2b3650);color:#fff;padding:22px 24px}
+header h1{margin:0 0 4px;font-size:20px}
+header p{margin:0;color:#aab3c5;font-size:13px}
+nav{display:flex;gap:8px;background:#fff;border-bottom:1px solid var(--border);padding:0 20px;position:sticky;top:0;z-index:10}
+nav button{border:none;background:none;padding:14px 16px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+nav button.active{color:var(--blue);border-color:var(--blue)}
+main{max-width:780px;margin:0 auto;padding:20px 16px 60px}
+.view{display:none}
+.view.active{display:block}
+</style>
+<header>
+  <h1>Sistem automat pentru procesele HR</h1>
+  <p>Demo — angajare · concediu · plecare din companie. Toate datele sunt date de test.</p>
+  <p style="margin-top:6px;font-size:12px;color:#9fd6a8">📱 Funcționează identic pe calculator și pe telefon, din același link — fără nicio aplicație separată de instalat.</p>
+</header>
+<nav>
+  <button class="active" data-view="angajare" onclick="showView('angajare')">Angajare</button>
+  <button data-view="concediu" onclick="showView('concediu')">Concediu</button>
+  <button data-view="plecare" onclick="showView('plecare')">Plecare</button>
+  <button data-view="harta" onclick="showView('harta')">Hartă completă</button>
+</nav>
+
+<main>
+
+<style>
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;padding:3px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
+.badge.auto{background:var(--green-bg);color:var(--green)}
+.badge.manual{background:var(--slate-bg);color:var(--slate)}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input[type=text], input[type=number], input[type=date], input[type=time], select, textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;background:#fbfcfe}
+textarea{resize:vertical;min-height:54px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;margin-top:12px}
+.btn:hover{background:var(--blue-dark)}
+.btn.secondary{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.btn.gray{background:var(--slate-bg);color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.cv-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-top:8px;font-size:13px}
+.cv-row.best{border-color:var(--green);background:var(--green-bg)}
+.score{font-weight:700;color:var(--blue)}
+.cv-row.best .score{color:var(--green)}
+.msg-box{background:#eef3fb;border:1px dashed #b7c7e8;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;margin-top:10px;white-space:pre-wrap}
+.msg-box .chan{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;display:block;margin-bottom:4px}
+.doc{background:#fffdf7;border:1px solid #e8dcb8;border-radius:10px;padding:16px;margin-top:12px;font-family:Georgia,serif;font-size:13px;line-height:1.7}
+.doc .stamp{display:inline-block;margin-top:10px;font-family:inherit;font-weight:700;color:var(--green);border:2px solid var(--green);padding:4px 10px;border-radius:6px;transform:rotate(-3deg)}
+.step-off{opacity:.4;pointer-events:none}
+.checklist div{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid #f0f2f6}
+.checklist input{width:auto}
+.pill{font-size:12px;color:var(--muted)}
+.howinfo{background:#fff7e6;border:1px solid #f0d9a0;border-radius:8px;padding:8px 10px;font-size:12px;color:#7a5b16;margin:0 0 10px}
+.ok-text{color:var(--green);font-weight:700;font-size:13px;margin-top:8px}
+</style>
+
+<!-- ===================== ANGAJARE ===================== -->
+<div class="view active" id="view-angajare">
+
+  <div class="card">
+    <h2>1. Criteriile căutate <span class="badge manual">MANUAL</span></h2>
+    <p class="sub">Directorul descrie ce caută. Restul îl face sistemul.</p>
+    <p class="howinfo">ℹ️ De unde vin CV-urile, real: o căsuță de email dedicată (ex: cv@companie.md) + portaluri de joburi (rabota.md, 999.md/Cariere, LinkedIn) — sistemul le descarcă automat, de câteva ori pe zi. Aici, pentru demo, sunt 5 CV-uri de test deja încărcate.</p>
+    <label>Calitățile candidatului</label>
+    <textarea id="critCalitati">comunicare, punctualitate, lucru în echipă</textarea>
+    <label>Puncte forte căutate</label>
+    <textarea id="critPuncte">vânzări, negociere, excel</textarea>
+    <label>Experiență dorită (ani minim)</label>
+    <input type="number" id="critExp" value="3" min="0">
+    <button class="btn" onclick="analizeazaCV()">🔍 Analizează CV-urile <span class="badge auto">AUTOMAT</span></button>
+  </div>
+
+  <div class="card" id="cardRezultate" style="display:none">
+    <h2>2. Rezultatul analizei <span class="badge auto">AUTOMAT</span></h2>
+    <p class="sub">Sistemul a citit toate CV-urile de test și le-a scorat.</p>
+    <p class="howinfo">ℹ️ Real: mesajul către director pleacă prin WhatsApp Business API sau SMS Gateway, pe numărul lui salvat în profilul companiei — nu printr-un chat obișnuit.</p>
+    <div id="cvList"></div>
+    <div class="msg-box" id="msgDirector" style="display:none"></div>
+  </div>
+
+  <div class="card" id="cardInterviu" style="display:none">
+    <h2>3. Programarea interviului <span class="badge manual">MANUAL</span></h2>
+    <p class="sub">Directorul alege doar data și ora.</p>
+    <p class="howinfo">ℹ️ Real: mesajul către candidat pleacă pe același canal (WhatsApp/SMS). Confirmarea: sistemul citește automat căsuța de email (prin IMAP) și recunoaște răspunsul candidatului — aici o simulăm cu un buton.</p>
+    <label>Data interviului</label>
+    <input type="date" id="interviuData">
+    <label>Ora</label>
+    <input type="time" id="interviuOra" value="11:00">
+    <button class="btn" onclick="confirmaInterviu()">📅 Confirmă programarea</button>
+    <div class="msg-box" id="msgCandidat" style="display:none"></div>
+    <button class="btn secondary" id="btnConfirmareCandidat" style="display:none" onclick="confirmareCandidat()">✅ Candidatul a confirmat prin email (simulare)</button>
+    <div class="ok-text" id="okConfirmare" style="display:none">Candidatul a confirmat prezența. Interviul e în graficul directorului.</div>
+  </div>
+
+  <div class="card" id="cardOrdin" style="display:none">
+    <h2>4. Crearea ordinului de angajare în 1C <span class="badge manual">MANUAL</span> + <span class="badge auto">AUTOMAT</span></h2>
+    <p class="sub">Angajatorul alege doar funcția și salariul. Restul completează asistentul AI.</p>
+    <p class="howinfo">ℹ️ Real: buletinul e citit automat prin OCR (recunoaștere text din poză). Comanda vocală/text e interpretată de un model AI de limbaj. Ordinul ajunge în 1C printr-o conexiune directă (OData) la baza companiei — aceeași tehnologie folosită deja în alte sisteme reale conectate la 1C.</p>
+    <label>Funcția</label>
+    <select id="angFunctie">
+      <option>Agent vânzări</option>
+      <option>Manager proiect</option>
+      <option>Contabil</option>
+      <option>Specialist suport clienți</option>
+      <option>Administrator</option>
+    </select>
+    <label>Salariul (lei, brut)</label>
+    <input type="number" id="angSalariu" value="12000">
+
+    <label>Poza buletinului candidatului</label>
+    <input type="file" id="angBuletin" accept="image/*" onchange="incarcaBuletin()">
+    <div class="msg-box" id="dateBuletin" style="display:none"></div>
+
+    <label>Comandă vocală sau text către asistent <span class="badge auto">AUTOMAT — interpretează</span></label>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="comandaText" placeholder='ex: "Angajează-l de luni, 15 decembrie"'>
+      <button class="btn gray" onclick="asculta()" id="btnMic" style="margin-top:0">🎤</button>
+    </div>
+    <div class="msg-box" id="interpretare" style="display:none"></div>
+
+    <button class="btn" onclick="genereazaOrdin()">⚙️ Generează ordinul <span class="badge auto">AUTOMAT</span></button>
+    <div class="doc" id="docOrdin" style="display:none"></div>
+    <button class="btn secondary" id="btnPosteaza" style="display:none" onclick="posteazaOrdin()">📤 Postează în 1C <span class="badge manual">MANUAL</span></button>
+    <div class="ok-text" id="okPostare" style="display:none"></div>
+
+    <div id="blocContract" style="display:none;margin-top:18px;padding-top:14px;border-top:1px dashed var(--border)">
+      <h2 style="font-size:14px">5. Contractul de muncă <span class="badge auto">AUTOMAT</span></h2>
+      <p class="sub">Se completează singur, doar din poza buletinului și din ordinul de mai sus — fără copiere manuală.</p>
+      <p class="howinfo">ℹ️ Real: șabloanele (standard sau unul personalizat per companie — cu clauze proprii, logo, antet) sunt încărcate o singură dată în sistem. La fiecare angajare, sistemul alege șablonul și completează automat câmpurile din datele citite prin OCR + din ordin.</p>
+      <label>Șablon contract</label>
+      <select id="contractSablon">
+        <option value="standard">Standard (model Codul Muncii)</option>
+        <option value="personalizat">Personalizat — șablonul companiei (cu clauze proprii)</option>
+      </select>
+      <button class="btn" onclick="genereazaContract()">📄 Generează contractul <span class="badge auto">AUTOMAT</span></button>
+      <div class="doc" id="docContract" style="display:none"></div>
+      <button class="btn secondary" id="btnSemneazaContract" style="display:none" onclick="semneazaContract()">✍️ Marchează semnat <span class="badge manual">MANUAL</span></button>
+      <div class="ok-text" id="okContract" style="display:none"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== CONCEDIU ===================== -->
+<div class="view" id="view-concediu">
+
+  <div class="card">
+    <h2>Cererea de concediu <span class="badge manual">MANUAL</span></h2>
+    <p class="sub">Angajatul alege doar numele lui și perioada.</p>
+    <p class="howinfo">ℹ️ Real: soldul de concediu vine direct din 1C (nu dintr-un tabel separat), iar ordinul generat se scrie tot prin OData în 1C — nu se trimite niciun fișier manual.</p>
+    <label>Angajat</label>
+    <select id="concAngajat" onchange="afiseazaSold()"></select>
+    <p class="pill" id="soldInfo"></p>
+    <label>De la data</label>
+    <input type="date" id="concStart">
+    <label>Până la data</label>
+    <input type="date" id="concStop">
+    <button class="btn" onclick="genereazaConcediu()">⚙️ Generează ordinul de concediu <span class="badge auto">AUTOMAT</span></button>
+  </div>
+
+  <div class="card" id="cardConcediuDoc" style="display:none">
+    <h2>Ordin generat automat <span class="badge auto">AUTOMAT</span></h2>
+    <div class="doc" id="docConcediu"></div>
+    <button class="btn secondary" onclick="posteazaConcediu()" id="btnPosteazaConcediu">📤 Postează în 1C <span class="badge manual">MANUAL</span></button>
+    <div class="ok-text" id="okConcediu" style="display:none"></div>
+  </div>
+
+</div>
+
+<!-- ===================== PLECARE ===================== -->
+<div class="view" id="view-plecare">
+
+  <div class="card">
+    <h2>Plecarea unui angajat <span class="badge manual">MANUAL</span></h2>
+    <p class="sub">Persoana responsabilă alege doar angajatul și data ultimei zile.</p>
+    <p class="howinfo">ℹ️ Real: blocarea accesului și calculul salariului final se fac prin conectare directă la 1C (și, dacă există, la sistemul de acces al clădirii) — aici arătăm rezultatul, nu conexiunea live.</p>
+    <label>Angajat</label>
+    <select id="plecAngajat"></select>
+    <label>Ultima zi lucrătoare</label>
+    <input type="date" id="plecData">
+    <button class="btn" onclick="genereazaChecklist()">⚙️ Generează checklist-ul de plecare <span class="badge auto">AUTOMAT</span></button>
+  </div>
+
+  <div class="card" id="cardChecklist" style="display:none">
+    <h2>Checklist de offboarding</h2>
+    <p class="sub">Verde = făcut automat de sistem. Restul cere o bifă umană.</p>
+    <div class="checklist" id="checklistBox"></div>
+    <button class="btn" onclick="finalizeazaPlecare()">✅ Finalizează plecarea <span class="badge manual">MANUAL</span></button>
+    <div class="ok-text" id="okPlecare" style="display:none"></div>
+  </div>
+
+</div>
+
+<!-- ===================== HARTA HR COMPLETA ===================== -->
+<div class="view" id="view-harta">
+  <div class="card">
+    <h2>Harta completă a muncii de HR</h2>
+    <p class="sub">Un director de HR real face mai mult decât cele 3 procese preluate de la specialista care pleacă. Așa arată acoperirea completă — ce e deja în aplicație și ce urmează.</p>
+    <div class="checklist">
+      <div>✅ <b>Recrutare și angajare</b> — citire CV-uri, alegere candidat, programare interviu, ordin automat în 1C</div>
+      <div>✅ <b>Concedii</b> — cerere, verificare sold, ordin automat în 1C</div>
+      <div>✅ <b>Plecare din companie</b> — checklist offboarding, blocare acces, acte de plecare</div>
+      <div>🔜 <b>Pontaj și prezență</b> — cine e la muncă, întârzieri, ore suplimentare, legate automat de salarizare</div>
+      <div>🔜 <b>Salarizare și bonusuri</b> — calcul automat pe baza prezenței și obiectivelor</div>
+      <div>🔜 <b>Evaluarea performanței</b> — obiective, feedback periodic, istoricul fiecărui angajat</div>
+      <div>🔜 <b>Instruire și certificări</b> — traininguri obligatorii, reînnoiri, termene</div>
+      <div>🔜 <b>Conflicte și sesizări interne</b> — înregistrare, urmărire, soluționare</div>
+      <div>🔜 <b>Rapoarte către conducere</b> — fluctuație personal, cost mediu per angajat, concedii neefectuate</div>
+      <div>🔜 <b>Conformitate legală</b> — termene de preaviz, contracte conform Codului Muncii</div>
+    </div>
+    <p class="howinfo">ℹ️ Pentru acest test am construit în profunzime cele 3 procese cerute explicit în fișa postului. Restul sunt etape următoare, pe aceeași arhitectură (1C + mesagerie + asistent AI) — nu cer un sistem nou, doar extinderea celui de acum.</p>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* ---------- date de test ---------- */
+const candidati = [
+  {nume:"Ion Rusu", idnp:"2004015123456", nastere:"15.04.2000", functieCeruta:"Agent vânzări",
+   cv:"5 ani experiență vânzări B2B, negociere contracte, lucru cu excel și crm, comunicare foarte buna, punctualitate"},
+  {nume:"Maria Buzu", idnp:"2990212654321", nastere:"12.02.1999", functieCeruta:"Agent vânzări",
+   cv:"2 ani vânzări retail, comunicare buna, lucru in echipa, cunostinte de baza excel"},
+  {nume:"Andrei Covaliov", idnp:"2975310987654", nastere:"10.03.1997", functieCeruta:"Agent vânzări",
+   cv:"7 ani negociere si vanzari corporate, excel avansat, punctualitate, lider de echipa"},
+  {nume:"Doina Cebotari", idnp:"2003118456789", nastere:"18.11.2000", functieCeruta:"Agent vânzări",
+   cv:"1 an stagiu marketing, comunicare, fara experienta in vanzari directe"},
+  {nume:"Vasile Morari", idnp:"2988207321654", nastere:"07.02.1998", functieCeruta:"Agent vânzări",
+   cv:"4 ani vanzari, negociere, punctualitate, lucru in echipa, excel mediu"}
+];
+
+const angajati = [
+  {nume:"Elena Groza", functie:"Contabil", soldConcediu:18, dataAngajare:"14.03.2022"},
+  {nume:"Igor Pascari", functie:"Manager proiect", soldConcediu:6, dataAngajare:"02.09.2021"},
+  {nume:"Tatiana Spinu", functie:"Specialist suport clienți", soldConcediu:22, dataAngajare:"11.01.2024"}
+];
+
+let candidatAles = null;
+let interviuData = {};
+
+/* ---------- navigare taburi ---------- */
+function showView(v){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+}
+
+/* ---------- populare select-uri ---------- */
+function initSelects(){
+  const cA = document.getElementById('concAngajat');
+  const pA = document.getElementById('plecAngajat');
+  angajati.forEach((a,i)=>{
+    cA.add(new Option(a.nume+' — '+a.functie, i));
+    pA.add(new Option(a.nume+' — '+a.functie, i));
+  });
+  afiseazaSold();
+}
+function afiseazaSold(){
+  const i = document.getElementById('concAngajat').value;
+  const a = angajati[i];
+  document.getElementById('soldInfo').textContent = 'Sold concediu rămas: '+a.soldConcediu+' zile (verificat automat).';
+}
+
+/* ---------- PAS 1-2: analiza CV-urilor ---------- */
+function analizeazaCV(){
+  const calitati = document.getElementById('critCalitati').value.toLowerCase();
+  const puncte = document.getElementById('critPuncte').value.toLowerCase();
+  const expMin = parseInt(document.getElementById('critExp').value || "0");
+  const keywords = (calitati+' '+puncte).split(/[,\s]+/).filter(w=>w.length>2);
+
+  const scored = candidati.map(c=>{
+    let score = 0;
+    const text = c.cv.toLowerCase();
+    keywords.forEach(k=>{ if(text.includes(k)) score += 10; });
+    const expMatch = text.match(/(\d+)\s*an/);
+    const aniExp = expMatch ? parseInt(expMatch[1]) : 0;
+    if(aniExp >= expMin) score += 25;
+    score += Math.min(aniExp,10);
+    return {...c, score, aniExp};
+  }).sort((a,b)=>b.score-a.score);
+
+  const best = scored[0];
+  candidatAles = best;
+
+  const list = document.getElementById('cvList');
+  list.innerHTML = scored.map((c,i)=>`
+    <div class="cv-row ${i===0?'best':''}">
+      <div><b>${c.nume}</b><br><span class="pill">${c.aniExp} ani experiență · ${c.functieCeruta}</span></div>
+      <div class="score">${c.score} pct ${i===0?'🏆':''}</div>
+    </div>`).join('');
+
+  document.getElementById('cardRezultate').style.display='block';
+  const msg = document.getElementById('msgDirector');
+  msg.style.display='block';
+  msg.innerHTML = `<span class="chan">WhatsApp → Director (simulat)</span>
+Candidat recomandat: <b>${best.nume}</b>
+Experiență: ${best.aniExp} ani — ${best.functieCeruta}
+Profil: ${best.cv}
+Scor potrivire: ${best.score} pct
+
+Alegeți data și ora interviului mai jos ⬇️`;
+  document.getElementById('cardInterviu').style.display='block';
+}
+
+/* ---------- PAS 3: interviu ---------- */
+function confirmaInterviu(){
+  const data = document.getElementById('interviuData').value;
+  const ora = document.getElementById('interviuOra').value;
+  if(!data){ alert('Alege o dată.'); return; }
+  interviuData = {data, ora};
+  const msg = document.getElementById('msgCandidat');
+  msg.style.display='block';
+  msg.innerHTML = `<span class="chan">SMS → ${candidatAles.nume} (simulat)</span>
+Bună ziua, ${candidatAles.nume.split(' ')[0]}! Sunteți invitat(ă) la interviu pe ${data} ora ${ora}.
+Vă rugăm confirmați prezența printr-un răspuns pe email.`;
+  document.getElementById('btnConfirmareCandidat').style.display='inline-flex';
+}
+function confirmareCandidat(){
+  document.getElementById('okConfirmare').style.display='block';
+  document.getElementById('cardOrdin').style.display='block';
+}
+
+/* ---------- PAS 4: buletin ---------- */
+function incarcaBuletin(){
+  const box = document.getElementById('dateBuletin');
+  box.style.display='block';
+  box.innerHTML = `<span class="chan">Date extrase automat din buletin (simulat pentru demo)</span>
+Nume: ${candidatAles.nume}
+IDNP: ${candidatAles.idnp}
+Data nașterii: ${candidatAles.nastere}`;
+}
+function forceazaBuletin(){ incarcaBuletin(); }
+
+/* ---------- comanda vocala/text ---------- */
+let dataInceput = null;
+function asculta(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    interpreteazaComanda("Angajează-l de luni, 15 decembrie");
+    document.getElementById('comandaText').value = "Angajează-l de luni, 15 decembrie";
+    return;
+  }
+  const r = new SR();
+  r.lang='ro-RO';
+  r.onresult = e=>{
+    const text = e.results[0][0].transcript;
+    document.getElementById('comandaText').value = text;
+    interpreteazaComanda(text);
+  };
+  r.onerror = ()=>{ interpreteazaComanda(document.getElementById('comandaText').value || "de luni"); };
+  r.start();
+}
+function interpreteazaComanda(text){
+  const box = document.getElementById('interpretare');
+  box.style.display='block';
+  const dateMatch = text.match(/(\d{1,2})\s*(decembrie|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie)/i);
+  const luni = {ianuarie:1,februarie:2,martie:3,aprilie:4,mai:5,iunie:6,iulie:7,august:8,septembrie:9,octombrie:10,noiembrie:11,decembrie:12};
+  if(dateMatch){
+    const zi = dateMatch[1].padStart(2,'0');
+    const luna = String(luni[dateMatch[2].toLowerCase()]).padStart(2,'0');
+    dataInceput = `${zi}.${luna}.2026`;
+  } else {
+    const d = new Date();
+    dataInceput = d.toLocaleDateString('ro-RO');
+  }
+  box.innerHTML = `<span class="chan">Asistent AI a înțeles</span>
+Comandă: „${text}”
+→ Angajare ${candidatAles.nume}, funcție ${document.getElementById('angFunctie').value}, începând cu ${dataInceput}.`;
+}
+
+/* ---------- generare ordin angajare ---------- */
+function genereazaOrdin(){
+  if(!document.getElementById('dateBuletin').style.display || document.getElementById('dateBuletin').style.display==='none'){
+    alert('Încarcă mai întâi poza buletinului.');
+    return;
+  }
+  if(!dataInceput){ interpreteazaComanda(document.getElementById('comandaText').value || 'de luni'); }
+  const functie = document.getElementById('angFunctie').value;
+  const salariu = document.getElementById('angSalariu').value;
+  const doc = document.getElementById('docOrdin');
+  doc.style.display='block';
+  doc.innerHTML = `<b>ORDIN DE ANGAJARE Nr. AUTO-482</b><br><br>
+  Numele angajatului: <b>${candidatAles.nume}</b><br>
+  IDNP: ${candidatAles.idnp}<br>
+  Funcția: <b>${functie}</b><br>
+  Salariul lunar: <b>${salariu} lei</b><br>
+  Data angajării: <b>${dataInceput}</b><br><br>
+  Document generat automat de asistentul AI, pe baza comenzii primite. Necesită postare în 1C de către persoana responsabilă.`;
+  document.getElementById('btnPosteaza').style.display='inline-flex';
+}
+function posteazaOrdin(){
+  const doc = document.getElementById('docOrdin');
+  doc.innerHTML += `<div class="stamp">POSTAT ÎN 1C ✓</div>`;
+  document.getElementById('btnPosteaza').style.display='none';
+  const ok = document.getElementById('okPostare');
+  ok.style.display='block';
+  ok.textContent = '(simulat pentru demo — într-un sistem real, acesta e momentul conectării OData la baza 1C a companiei)';
+  document.getElementById('blocContract').style.display='block';
+}
+
+/* ---------- contract de muncă ---------- */
+function genereazaContract(){
+  const sablon = document.getElementById('contractSablon').value;
+  const numeSablon = sablon==='personalizat' ? 'Personalizat — șablonul companiei' : 'Standard (model Codul Muncii)';
+  const functie = document.getElementById('angFunctie').value;
+  const salariu = document.getElementById('angSalariu').value;
+  const doc = document.getElementById('docContract');
+  doc.style.display='block';
+  doc.innerHTML = `<b>CONTRACT INDIVIDUAL DE MUNCĂ</b><br>
+  <span class="pill">Șablon folosit: ${numeSablon} — completat automat</span><br><br>
+  Angajator: <b>Ghilețchi Consulting SRL</b><br>
+  Angajat: <b>${candidatAles.nume}</b><br>
+  IDNP: ${candidatAles.idnp}<br>
+  Data nașterii: ${candidatAles.nastere}<br>
+  Funcția: <b>${functie}</b><br>
+  Salariul lunar: <b>${salariu} lei</b><br>
+  Data începerii: <b>${dataInceput}</b><br>
+  Perioada de probă: 30 de zile (standard)<br><br>
+  Toate datele de mai sus au fost preluate automat din poza buletinului și din ordinul de angajare — nimeni nu le-a tastat manual. Rămâne doar semnătura.`;
+  document.getElementById('btnSemneazaContract').style.display='inline-flex';
+  document.getElementById('okContract').style.display='none';
+}
+function semneazaContract(){
+  document.getElementById('docContract').innerHTML += `<div class="stamp">SEMNAT ✓</div>`;
+  document.getElementById('btnSemneazaContract').style.display='none';
+  const ok = document.getElementById('okContract');
+  ok.style.display='block';
+  ok.textContent = 'Contractul semnat se arhivează automat la dosarul angajatului (simulat pentru demo).';
+}
+
+/* ---------- CONCEDIU ---------- */
+function genereazaConcediu(){
+  const i = document.getElementById('concAngajat').value;
+  const a = angajati[i];
+  const start = document.getElementById('concStart').value;
+  const stop = document.getElementById('concStop').value;
+  if(!start||!stop){ alert('Alege ambele date.'); return; }
+  const zile = Math.round((new Date(stop)-new Date(start))/86400000)+1;
+  const avertisment = zile > a.soldConcediu ? `<br><b style="color:var(--red)">⚠ Atenție: depășește soldul disponibil (${a.soldConcediu} zile)!</b>` : '';
+  document.getElementById('cardConcediuDoc').style.display='block';
+  document.getElementById('docConcediu').innerHTML = `<b>ORDIN DE CONCEDIU Nr. AUTO-317</b><br><br>
+  Angajat: <b>${a.nume}</b> (${a.functie})<br>
+  Perioada: <b>${start}</b> → <b>${stop}</b><br>
+  Număr de zile: <b>${zile}</b> (calculat automat)<br>
+  Sold rămas după concediu: <b>${a.soldConcediu-zile}</b> zile${avertisment}<br><br>
+  Document generat automat. Necesită postare în 1C.`;
+  document.getElementById('btnPosteazaConcediu').style.display='inline-flex';
+  document.getElementById('okConcediu').style.display='none';
+}
+function posteazaConcediu(){
+  document.getElementById('docConcediu').innerHTML += `<div class="stamp">POSTAT ÎN 1C ✓</div>`;
+  document.getElementById('btnPosteazaConcediu').style.display='none';
+  const ok = document.getElementById('okConcediu');
+  ok.style.display='block';
+  ok.textContent = '(simulat pentru demo)';
+}
+
+/* ---------- PLECARE ---------- */
+function genereazaChecklist(){
+  const i = document.getElementById('plecAngajat').value;
+  const a = angajati[i];
+  const data = document.getElementById('plecData').value || '—';
+  const box = document.getElementById('checklistBox');
+  box.innerHTML = `
+    <div><input type="checkbox" checked disabled> Acces în sisteme (GO/1C/email) — <b>blocat automat</b> pe ${data}</div>
+    <div><input type="checkbox" checked disabled> Calcul automat ultimul salariu + zile de concediu neefectuate</div>
+    <div><input type="checkbox" checked disabled> Generare automată a certificatului de venit</div>
+    <div><input type="checkbox"> Predarea echipamentului (laptop, telefon) — bifă manuală</div>
+    <div><input type="checkbox"> Semnarea actelor de plecare — persoana responsabilă</div>
+    <div><input type="checkbox"> Predare acces fizic (cheie/cartelă) — bifă manuală</div>`;
+  document.getElementById('cardChecklist').style.display='block';
+  document.getElementById('cardChecklist').dataset.nume = a.nume;
+  document.getElementById('okPlecare').style.display='none';
+}
+function finalizeazaPlecare(){
+  const ok = document.getElementById('okPlecare');
+  ok.style.display='block';
+  ok.textContent = 'Plecarea a fost înregistrată. Actele de plecare sunt pregătite pentru 1C (simulat pentru demo).';
+}
+
+initSelects();
+</script>
+
+</body>
+</html>
